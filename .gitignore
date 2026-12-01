@@ -1,0 +1,36 @@
+
+# Node modules
+node_modules/
+Backend/node_modules/
+
+# Environment variables (password protection)
+.env
+Backend/.env
+
+# Log files
+*.log
+npm-debug.log*
+
+# System files
+.DS_Store
+Thumbs.db
+
+
+# Node modules
+node_modules/
+Backend/node_modules/
+
+# Environment variables
+.env
+Backend/.env
+
+# Log files
+*.log
+npm-debug.log*
+
+# System files
+.DS_Store
+Thumbs.db
+
+# VS Code settings
+.vscode/
