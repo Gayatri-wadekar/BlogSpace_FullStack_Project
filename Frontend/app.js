@@ -127,39 +127,39 @@ async function initHome() {
         const posts = result.posts || [];
 
         // Display latest 3 blogs
-        container.innerHTML = posts.length
-            ? posts.slice(0, 3).map(post => `
-                <article class="post-card">
+      container.innerHTML = posts.length
+    ? posts.map(post => `
+        <a href="blog-details.html?id=${post.id}" class="post-card">
 
-                    <span class="post-category">
-                        ${safe(post.category || "")}
-                    </span>
+            <span class="post-category">
+                ${safe(post.category || "")}
+            </span>
 
-                    <h3>${safe(post.title)}</h3>
+            <h3>${safe(post.title)}</h3>
 
-                    <p>${safe(post.excerpt || "")}</p>
+            <p>${safe(post.excerpt || "")}</p>
 
-                    <div class="post-meta">
-                        By ${safe(post.author || "BlogSpace writer")}
-                        · ${dateLabel(post.created_at)}
-                    </div>
+            <div class="post-meta">
+                By ${safe(post.author || "BlogSpace writer")}
+                · ${dateLabel(post.created_at)}
+            </div>
 
-                </article>
-            `).join("")
+        </a>
+    `).join("")
 
-            : `
-                <div class="empty-state">
-                    <h3>No stories yet</h3>
+    : `
+        <div class="empty-state">
+            <h3>No stories yet</h3>
 
-                    <p>
-                        Be the first to share an idea with the community.
-                    </p>
+            <p>
+                Be the first to share an idea with the community.
+            </p>
 
-                    <a class="btn btn-primary" href="create.html">
-                        Write a post
-                    </a>
-                </div>
-            `;
+            <a class="btn btn-primary" href="create.html">
+                Write a post
+            </a>
+        </div>
+    `;
 
     } catch (error) {
 

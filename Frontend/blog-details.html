@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog Details | BlogSpace</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f7fb;
+            color: #222;
+        }
+
+        header {
+            background: #ffffff;
+            padding: 18px 7%;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        header a {
+            color: #2563eb;
+            text-decoration: none;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        main {
+            width: min(850px, 90%);
+            margin: 40px auto;
+            background: #ffffff;
+            padding: 35px;
+            border-radius: 16px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+        }
+
+        .category {
+            display: inline-block;
+            color: #2563eb;
+            background: #eff6ff;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        h1 {
+            margin: 20px 0 12px;
+            font-size: clamp(28px, 5vw, 40px);
+            line-height: 1.25;
+        }
+
+        .meta {
+            color: #6b7280;
+            font-size: 14px;
+            margin-bottom: 28px;
+        }
+
+        .excerpt {
+            font-size: 18px;
+            color: #4b5563;
+            line-height: 1.7;
+            margin-bottom: 24px;
+        }
+
+        .content {
+            font-size: 17px;
+            line-height: 1.9;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 30px;
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .message {
+            text-align: center;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 600px) {
+            main {
+                padding: 22px;
+                margin: 24px auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <a href="index.html">BlogSpace</a>
+    </header>
+
+    <main id="blogDetails">
+        <p class="message">Loading blog...</p>
+    </main>
+
+    <script>
+        const API = "http://localhost:5000/api";
+        const container = document.getElementById("blogDetails");
+
+        function safe(value) {
+            return String(value ?? "").replace(/[&<>"']/g, character => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[character]);
+        }
+
+        function dateLabel(value) {
+            if (!value) return "";
+
+            const date = new Date(value);
+
+            if (Number.isNaN(date.getTime())) {
+                return "";
+            }
+
+            return date.toLocaleDateString();
+        }
+
+        function getPostsFromResponse(result) {
+            if (Array.isArray(result)) {
+                return result;
+            }
+
+            if (result && Array.isArray(result.posts)) {
+                return result.posts;
+            }
+
+            if (result && Array.isArray(result.data)) {
+                return result.data;
+            }
+
+            if (result && Array.isArray(result.blogs)) {
+                return result.blogs;
+            }
+
+            if (result && result.data && Array.isArray(result.data.posts)) {
+                return result.data.posts;
+            }
+
+            return [];
+        }
+
+        async function loadBlogDetails() {
+            const params = new URLSearchParams(window.location.search);
+            const blogId = params.get("id");
+
+            if (!blogId) {
+                container.innerHTML = `
+                    <div class="message">
+                        <h2>Blog not found</h2>
+                        <p>No blog ID was provided in the URL.</p>
+                        <a class="back-link" href="index.html">Back to home</a>
+                    </div>
+                `;
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API}/posts`);
+
+                if (!response.ok) {
+                    throw new Error(`Backend request failed: ${response.status}`);
+                }
+
+                const result = await response.json();
+
+                console.log("Backend response:", result);
+
+                const posts = getPostsFromResponse(result);
+
+                if (posts.length === 0) {
+                    container.innerHTML = `
+                        <div class="message">
+                            <h2>No blogs found</h2>
+                            <p>The backend did not return a list of blogs.</p>
+                            <a class="back-link" href="index.html">Back to home</a>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const post = posts.find(item =>
+                    String(item.id) === String(blogId)
+                );
+
+                if (!post) {
+                    container.innerHTML = `
+                        <div class="message">
+                            <h2>Blog not found</h2>
+                            <p>This blog may have been deleted or the link may be incorrect.</p>
+                            <a class="back-link" href="index.html">Back to home</a>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const author =
+                    post.author ||
+                    post.author_name ||
+                    post.name ||
+                    "BlogSpace writer";
+
+                container.innerHTML = `
+                    <article>
+                        <span class="category">
+                            ${safe(post.category || "General")}
+                        </span>
+
+                        <h1>${safe(post.title || "Untitled")}</h1>
+
+                        <div class="meta">
+                            By ${safe(author)}
+                            ${post.created_at
+                                ? ` · ${safe(dateLabel(post.created_at))}`
+                                : ""}
+                        </div>
+
+                        ${post.excerpt
+                            ? `<p class="excerpt">${safe(post.excerpt)}</p>`
+                            : ""}
+
+                        <div class="content">
+                            ${safe(post.content || "No content available.")}
+                        </div>
+
+                        <a class="back-link" href="index.html">
+                            ← Back to home
+                        </a>
+                    </article>
+                `;
+            } catch (error) {
+                console.error("Blog Details Error:", error);
+
+                container.innerHTML = `
+                    <div class="message">
+                        <h2>Unable to load this blog</h2>
+                        <p>
+                            Please make sure your backend server is running
+                            and the posts API is working.
+                        </p>
+                        <a class="back-link" href="index.html">Back to home</a>
+                    </div>
+                `;
+            }
+        }
+
+        loadBlogDetails();
+    </script>
+</body>
+</html>
