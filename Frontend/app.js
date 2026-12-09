@@ -105,79 +105,106 @@ function dateLabel(date) {
 
 // HOME PAGE - FETCH BLOGS FROM MYSQL
 async function initHome() {
-
     const container = document.getElementById("postsGrid");
+    const searchInput = document.getElementById("searchBlog");
+    const categoryFilter = document.getElementById("categoryFilter");
 
     if (!container) return;
 
     try {
-
-        const response = await fetch(
-            `${API}/posts`
-        );
-
+        const response = await fetch(`${API}/posts`);
         const result = await response.json();
 
         if (!response.ok) {
-            throw new Error(
-                result.message || "Failed to fetch blogs"
-            );
+            throw new Error(result.message || "Failed to fetch blogs");
         }
 
         const posts = result.posts || [];
 
-        // Display latest 3 blogs
-      container.innerHTML = posts.length
-    ? posts.map(post => `
-        <a href="blog-details.html?id=${post.id}" class="post-card">
+        function renderPosts() {
+            const searchText = searchInput
+                ? searchInput.value.trim().toLowerCase()
+                : "";
 
-            <span class="post-category">
-                ${safe(post.category || "")}
-            </span>
+            const selectedCategory = categoryFilter
+                ? categoryFilter.value
+                : "";
 
-            <h3>${safe(post.title)}</h3>
+            const filteredPosts = posts.filter(post => {
+                const matchesSearch = (post.title || "")
+                    .toLowerCase()
+                    .includes(searchText);
 
-            <p>${safe(post.excerpt || "")}</p>
+                const matchesCategory =
+                    !selectedCategory ||
+                    (post.category || "").toLowerCase() ===
+                        selectedCategory.toLowerCase();
 
-            <div class="post-meta">
-                By ${safe(post.author || "BlogSpace writer")}
-                · ${dateLabel(post.created_at)}
-            </div>
+                return matchesSearch && matchesCategory;
+            });
 
-        </a>
-    `).join("")
+            if (filteredPosts.length) {
+                container.innerHTML = filteredPosts.map(post => `
+                    <a href="blog-details.html?id=${post.id}" class="post-card">
 
-    : `
-        <div class="empty-state">
-            <h3>No stories yet</h3>
+                        <span class="post-category">
+                            ${safe(post.category || "")}
+                        </span>
 
-            <p>
-                Be the first to share an idea with the community.
-            </p>
+                        <h3>${safe(post.title)}</h3>
 
-            <a class="btn btn-primary" href="create.html">
-                Write a post
-            </a>
-        </div>
-    `;
+                        <p>${safe(post.excerpt || "")}</p>
+
+                        <div class="post-meta">
+                            By ${safe(post.author || "BlogSpace writer")}
+                            ${dateLabel(post.updated_at || post.created_at)}
+                        </div>
+
+                    </a>
+                `).join("");
+            } else if (posts.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h3>No stories yet</h3>
+                        <p>Be the first to share an idea with the community.</p>
+                        <a class="btn btn-primary" href="create.html">
+                            Write a post
+                        </a>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h3>No blogs found</h3>
+                        <p>Try a different search term or category.</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Display blogs initially
+        renderPosts();
+
+        // Update results when the user searches or changes category
+        if (searchInput) {
+            searchInput.addEventListener("input", renderPosts);
+        }
+
+        if (categoryFilter) {
+            categoryFilter.addEventListener("change", renderPosts);
+        }
 
     } catch (error) {
-
         console.error("Home Page Error:", error);
 
         container.innerHTML = `
             <div class="empty-state">
                 <h3>Unable to load blogs</h3>
-
-                <p>
-                    Please check your backend server and try again.
-                </p>
+                <p>Please check your backend server and try again.</p>
             </div>
         `;
     }
 }
-
-
 // REGISTRATION AND LOGIN
 function initAuth() {
 
@@ -434,7 +461,7 @@ async function initDashboard() {
 
                     <p>
                         ${safe(post.category)}
-                        · ${dateLabel(post.created_at)}
+                        ${dateLabel(post.updated_at || post.created_at)}
                         · ${(post.content.match(/\S+/g) || []).length}
                         words
                     </p>
