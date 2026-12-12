@@ -2,40 +2,28 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../db");
+const authMiddleware = require("../middleware/authMiddleware");
 
 console.log("Post Routes Loaded Successfully!");
 
-
-// 1. CREATE BLOG API
-router.post("/create", async (req, res) => {
+// 1. CREATE BLOG API - PROTECTED
+router.post("/create", authMiddleware, async (req, res) => {
     try {
+        const user_id = req.user.id;
+
         const {
-            user_id,
             title,
             excerpt,
             category,
             content
         } = req.body;
 
-        if (!user_id || !title || !content) {
+        if (!title || !content) {
             return res.status(400).json({
-                message: "User ID, title and content are required"
+                message: "Title and content are required"
             });
         }
 
-        // Check whether user exists
-        const [users] = await db.execute(
-            "SELECT id FROM users WHERE id = ?",
-            [user_id]
-        );
-
-        if (users.length === 0) {
-            return res.status(404).json({
-                message: "User not found"
-            });
-        }
-
-        // Insert blog into database
         const sql = `
             INSERT INTO posts
             (user_id, title, excerpt, category, content)
@@ -64,7 +52,8 @@ router.post("/create", async (req, res) => {
 });
 
 
-// 2. GET ALL BLOGS API WITH AUTHOR NAME
+// 2. GET ALL BLOGS API - PUBLIC
+// Used by the Home page
 router.get("/", async (req, res) => {
     try {
         const [posts] = await db.execute(
@@ -79,7 +68,7 @@ router.get("/", async (req, res) => {
 
         res.status(200).json({
             message: "Blogs fetched successfully!",
-            posts: posts
+            posts
         });
 
     } catch (error) {
@@ -92,22 +81,54 @@ router.get("/", async (req, res) => {
 });
 
 
-// 3. UPDATE BLOG API
-router.put("/update/:id", async (req, res) => {
+// 3. GET LOGGED-IN USER'S BLOGS - PROTECTED
+router.get("/my", authMiddleware, async (req, res) => {
+    try {
+        const user_id = req.user.id;
+
+        const [posts] = await db.execute(
+            `SELECT
+                posts.*,
+                users.name AS author
+             FROM posts
+             LEFT JOIN users
+             ON posts.user_id = users.id
+             WHERE posts.user_id = ?
+             ORDER BY posts.id DESC`,
+            [user_id]
+        );
+
+        res.status(200).json({
+            message: "Your blogs fetched successfully!",
+            posts
+        });
+
+    } catch (error) {
+        console.error("My Blogs Error:", error);
+
+        res.status(500).json({
+            message: "Failed to fetch your blogs"
+        });
+    }
+});
+
+
+// 4. UPDATE BLOG API - PROTECTED
+router.put("/update/:id", authMiddleware, async (req, res) => {
     try {
         const { id } = req.params;
+        const user_id = req.user.id;
 
         const {
-            user_id,
             title,
             excerpt,
             category,
             content
         } = req.body;
 
-        if (!user_id || !title || !content) {
+        if (!title || !content) {
             return res.status(400).json({
-                message: "User ID, title and content are required"
+                message: "Title and content are required"
             });
         }
 
@@ -145,17 +166,11 @@ router.put("/update/:id", async (req, res) => {
 });
 
 
-// 4. DELETE BLOG API
-router.delete("/delete/:id", async (req, res) => {
+// 5. DELETE BLOG API - PROTECTED
+router.delete("/delete/:id", authMiddleware, async (req, res) => {
     try {
         const { id } = req.params;
-        const { user_id } = req.body;
-
-        if (!user_id) {
-            return res.status(400).json({
-                message: "User ID is required"
-            });
-        }
+        const user_id = req.user.id;
 
         const [result] = await db.execute(
             "DELETE FROM posts WHERE id = ? AND user_id = ?",
@@ -192,6 +207,5 @@ console.log(
             methods: layer.route.methods
         }))
 );
-
 
 module.exports = router;
