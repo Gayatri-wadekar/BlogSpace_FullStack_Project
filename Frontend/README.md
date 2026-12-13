@@ -3,7 +3,7 @@
 A beginner-friendly frontend project built with HTML, CSS, and vanilla JavaScript.
 
 ## Features
-- Responsive Home page with sample blog posts
+- Responsive Home page with sample blog posts 
 - Register and Login forms with basic validation
 - Dashboard showing posts, word count, and account name
 - Create, edit, and delete blog posts
