@@ -4,7 +4,7 @@ const STORAGE_USERS = "blogspace_users";
 const STORAGE_CURRENT = "blogspace_current";
 const STORAGE_EDIT_ID = "blogspace_edit_id";
 
-const API = "http://localhost:5000/api";
+const API = "https://amiable-hope-production-ff1e8da1.up.railway.app/api";
 
 // DEMO POSTS
 const seedPosts = [
