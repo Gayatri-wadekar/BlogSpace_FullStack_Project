@@ -10,7 +10,6 @@ console.log("Post Routes Loaded Successfully!");
 router.post("/create", authMiddleware, async (req, res) => {
     try {
         const user_id = req.user.id;
-
         const {
             title,
             excerpt,
@@ -56,31 +55,27 @@ router.post("/create", authMiddleware, async (req, res) => {
 // Used by the Home page
 router.get("/", async (req, res) => {
     try {
-        const [posts] = await db.execute(
-            `SELECT
-                posts.*,
-                users.name AS author
-             FROM posts
-             LEFT JOIN users
-             ON posts.user_id = users.id
-             ORDER BY posts.id DESC`
-        );
+        console.log("GET ALL BLOGS API CALLED");
+
+        const [posts] = await db.query("SELECT * FROM posts");
+
+        console.log("Total Posts:", posts.length);
 
         res.status(200).json({
             message: "Blogs fetched successfully!",
-            posts
+            posts: posts
         });
 
     } catch (error) {
-        console.error("Get Blogs Error:", error);
+        console.log("GET POSTS API ERROR:");
+        console.error(error);
 
         res.status(500).json({
-            message: "Failed to fetch blogs"
+            message: "Failed to fetch blogs",
+            error: error.message
         });
     }
 });
-
-
 // 3. GET LOGGED-IN USER'S BLOGS - PROTECTED
 router.get("/my", authMiddleware, async (req, res) => {
     try {
